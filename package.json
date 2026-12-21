@@ -1,0 +1,12 @@
+{
+  "name": "lol-dmg-calc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "League of Legends Patch 26.24 Summoner's Rift Damage & DPS Calculator",
+  "scripts": {
+    "dev": "node server.mjs",
+    "test": "node --test test/*.test.js",
+    "sync-items": "python3 scripts/generate_items.py"
+  }
+}

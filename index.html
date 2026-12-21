@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rift Arithmetic — League of Legends Damage &amp; DPS Calculator (Patch 26.24)</title>
+    <meta
+      name="description"
+      content="Calculate exact League of Legends Patch 26.24 auto-attack damage, continuous DPS, time-to-kill, and spell damage against custom target dummies with all 198 Summoner's Rift items and functioning passives."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f151c'/%3E%3Cpolygon points='16,4 27,16 16,28 5,16' fill='none' stroke='%23c8a464' stroke-width='2.4'/%3E%3Cpolygon points='16,10 21,16 16,22 11,16' fill='%2334b8db'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles/index.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <h1>Rift Arithmetic</h1>
+          <span class="brand-meta" id="patch-meta">Patch 26.24 · Summoner's Rift (198 Items)</span>
+        </div>
+
+        <nav class="preset-bar" aria-label="Example builds">
+          <span class="preset-label">Presets</span>
+          <button type="button" class="btn" id="preset-crit" data-preset="critAdc">Crit ADC</button>
+          <button type="button" class="btn" id="preset-ap" data-preset="apBurn">AP Burn Mage</button>
+          <button type="button" class="btn" id="preset-onhit" data-preset="onHit">On-Hit Shred</button>
+          <button type="button" class="btn" id="preset-lethality" data-preset="lethality">Lethality Burst</button>
+          <button type="button" class="btn btn-danger-ghost" id="btn-reset-all">Reset</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <!-- ==================== LEFT PANEL: ATTACKER ==================== -->
+      <section class="panel panel-attacker" aria-label="Your Champion">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Your Champion</h2>
+            <span class="panel-subtitle">Items (max 6) + Manual Stats</span>
+          </div>
+          <span class="gold-readout" id="attacker-gold">0g</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Champion Context -->
+          <div class="context-row">
+            <div class="segmented" role="group" aria-label="Attack range type">
+              <button type="button" id="range-melee" data-range="melee">Melee</button>
+              <button type="button" id="range-ranged" data-range="ranged" class="active">Ranged</button>
+            </div>
+            <label class="inline-level" for="attacker-level">
+              <span>Level</span>
+              <input type="number" id="attacker-level" min="1" max="18" step="1" value="18" />
+            </label>
+          </div>
+
+          <!-- 6-Slot Inventory -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Equipped Items (<span id="attacker-item-count">0</span>/6)</h3>
+              <button type="button" class="btn btn-ghost" id="btn-clear-attacker-items">Clear</button>
+            </div>
+            <div class="item-slots" id="attacker-slots" role="list" aria-label="Player item slots"></div>
+            <div class="equipped-tags" id="attacker-equipped-tags"></div>
+          </div>
+
+          <!-- Dynamic Equipped Item Effects -->
+          <div class="section-block" id="attacker-effects-section" hidden>
+            <div class="section-heading">
+              <h3>Active Item Effects</h3>
+            </div>
+            <div class="effects-drawer" id="attacker-effects-controls"></div>
+            <div class="passive-notes-list" id="attacker-passive-notes"></div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Manual Stats -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Manual Stats (Added to Items)</h3>
+            </div>
+
+            <div class="stat-group-title">Attack &amp; Critical Strike</div>
+            <div class="stat-grid">
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-ad">Attack Damage</label>
+                  <span class="stat-total-badge accent-phys" id="total-ad">100</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="stat-ad" min="0" step="1" value="100" />
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-bonus-as">Bonus AS %</label>
+                  <span class="stat-total-badge accent-gold" id="total-as">0.66/s</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-bonus-as" min="0" step="5" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-lethality">Lethality</label>
+                  <span class="stat-total-badge" id="total-lethality">0</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="stat-lethality" min="0" step="1" value="0" />
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-armor-pen">% Armor Pen</label>
+                  <span class="stat-total-badge" id="total-armor-pen">0%</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-armor-pen" min="0" max="100" step="1" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-crit-chance">Crit Chance</label>
+                  <span class="stat-total-badge accent-crit" id="total-crit-chance">0%</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-crit-chance" min="0" max="100" step="5" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-crit-damage">Bonus Crit Dmg</label>
+                  <span class="stat-total-badge accent-crit" id="total-crit-damage">200%</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-crit-damage" min="-100" max="200" step="5" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-group-title">Ability Power &amp; Magic Penetration</div>
+            <div class="stat-grid">
+              <div class="stat-field full">
+                <div class="stat-label-row">
+                  <label for="stat-ap">Ability Power</label>
+                  <span class="stat-total-badge accent-magic" id="total-ap">0</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="stat-ap" min="0" step="5" value="0" />
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-mpen-flat">Magic Pen (Flat)</label>
+                  <span class="stat-total-badge accent-magic" id="total-mpen-flat">0</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="stat-mpen-flat" min="0" step="1" value="0" />
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-mpen-pct">% Magic Pen</label>
+                  <span class="stat-total-badge accent-magic" id="total-mpen-pct">0%</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-mpen-pct" min="0" max="100" step="1" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-group-title">Universal Damage &amp; Base Attack Speed</div>
+            <div class="stat-grid">
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-dmg-amp">% Damage (Both)</label>
+                  <span class="stat-total-badge accent-gold" id="total-dmg-amp">+0%</span>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="stat-dmg-amp" min="-50" max="200" step="1" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="stat-base-as">Base Attack Speed</label>
+                  <span class="stat-total-badge">cap 3.00</span>
+                </div>
+                <div class="input-wrap">
+                  <input type="number" id="stat-base-as" min="0.2" max="2.5" step="0.01" value="0.658" />
+                </div>
+              </div>
+            </div>
+
+            <details class="collapsible">
+              <summary>Base Champion Stats (for Spellblade / HP / Mana Items)</summary>
+              <div class="collapsible-body">
+                <div class="stat-grid">
+                  <div class="stat-field">
+                    <div class="stat-label-row">
+                      <label for="stat-base-hp">Base Health</label>
+                      <span class="stat-total-badge accent-hp" id="total-attacker-hp">2200</span>
+                    </div>
+                    <input type="number" id="stat-base-hp" min="100" step="50" value="2200" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row">
+                      <label for="stat-base-mana">Base Mana</label>
+                      <span class="stat-total-badge accent-magic" id="total-attacker-mana">1000</span>
+                    </div>
+                    <input type="number" id="stat-base-mana" min="0" step="50" value="1000" />
+                  </div>
+                  <div class="stat-field full">
+                    <div class="stat-label-row">
+                      <label for="stat-base-ad-override">Base AD Override (Blank = Manual AD)</label>
+                      <span class="stat-total-badge" id="effective-base-ad">100</span>
+                    </div>
+                    <input
+                      type="number"
+                      id="stat-base-ad-override"
+                      min="0"
+                      step="1"
+                      placeholder="Auto (uses Manual AD)"
+                    />
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CENTER PANEL: OUTPUT ==================== -->
+      <section class="panel panel-output" aria-label="Damage Output">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Combat Output</h2>
+            <span class="panel-subtitle">Single-instance burst &amp; sustained auto-attack DPS</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Mode Switcher -->
+          <div class="segmented segmented-lg" role="tablist" aria-label="Attack mode">
+            <button type="button" role="tab" id="tab-auto" data-mode="auto" class="active" aria-selected="true">
+              Auto Attack &amp; DPS
+            </button>
+            <button type="button" role="tab" id="tab-spell" data-mode="spell" aria-selected="false">
+              Spell / Ability
+            </button>
+          </div>
+
+          <!-- Spell Configurator (visible in Spell mode) -->
+          <div class="spell-config" id="spell-config-panel" hidden>
+            <div class="spell-inputs-grid">
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="spell-base">Base Damage</label>
+                </div>
+                <input type="number" id="spell-base" min="0" step="10" value="250" />
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="spell-ad-scaling">AD Scaling</label>
+                  <button type="button" class="btn btn-ghost" id="btn-ad-scaling-mode" style="padding:1px 6px;font-size:0.68rem;">
+                    Total AD
+                  </button>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="spell-ad-scaling" min="0" step="5" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="spell-ap-scaling">AP Scaling</label>
+                </div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="spell-ap-scaling" min="0" step="5" value="80" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="spell-options-row">
+              <div class="segmented segmented-type" role="group" aria-label="Spell damage type">
+                <button type="button" id="spell-type-physical" data-type="physical">Physical</button>
+                <button type="button" id="spell-type-magic" data-type="magic" class="active">Magic</button>
+                <button type="button" id="spell-type-true" data-type="true">True</button>
+              </div>
+
+              <div class="checkbox-row">
+                <label class="toggle-label">
+                  <input type="checkbox" id="spell-procs" checked />
+                  <span>Item Procs</span>
+                </label>
+                <label class="toggle-label">
+                  <input type="checkbox" id="spell-onhit" />
+                  <span>Applies On-Hit</span>
+                </label>
+                <label class="toggle-label">
+                  <input type="checkbox" id="spell-crit" />
+                  <span>Can Crit</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Empowered AA Bonus (visible in Auto Attack mode) -->
+          <details class="collapsible" id="aa-bonus-panel">
+            <summary>Optional: Empowered Auto / Bonus On-Hit Scaling</summary>
+            <div class="collapsible-body">
+              <div class="spell-inputs-grid" style="margin-bottom:8px;">
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="aa-bonus-base">Bonus Base Dmg</label></div>
+                  <input type="number" id="aa-bonus-base" min="0" step="10" value="0" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="aa-bonus-ad">Bonus AD %</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="aa-bonus-ad" min="0" step="5" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="aa-bonus-ap">Bonus AP %</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="aa-bonus-ap" min="0" step="5" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="segmented segmented-type" role="group" aria-label="Empowered auto bonus type">
+                <button type="button" data-aa-type="physical" class="active">Physical</button>
+                <button type="button" data-aa-type="magic">Magic</button>
+                <button type="button" data-aa-type="true">True</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- Hero Readouts -->
+          <div id="hero-output-container"></div>
+
+          <!-- Damage Composition Bar -->
+          <div class="split-bar-wrap" id="damage-split-container"></div>
+
+          <!-- Special Alerts (Execute, Shield, Spell Shield, Thornmail, Death's Dance) -->
+          <div class="combat-alerts" id="combat-alerts"></div>
+
+          <!-- Line-by-Line Breakdown Table -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3 id="breakdown-heading">Damage Breakdown</h3>
+              <span class="panel-subtitle" id="breakdown-subtitle"></span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="breakdown-table" aria-label="Damage calculation breakdown">
+                <thead>
+                  <tr>
+                    <th>Source</th>
+                    <th>Type</th>
+                    <th class="num">Pre-Mit</th>
+                    <th class="num">Amp</th>
+                    <th class="num">Post-Mit</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdown-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Penetration & Resistance Pipeline -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Target Resistance &amp; Penetration Pipeline</h3>
+            </div>
+            <div class="resist-grid" id="resist-pipeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RIGHT PANEL: ENEMY TARGET DUMMY ==================== -->
+      <section class="panel panel-enemy" aria-label="Enemy Target Dummy">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Target Dummy</h2>
+            <span class="panel-subtitle">Tank Items (max 6) + Manual Defenses</span>
+          </div>
+          <span class="gold-readout" id="enemy-gold">0g</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Dummy Presets -->
+          <div class="dummy-presets" role="group" aria-label="Target dummy presets">
+            <button type="button" class="btn" data-dummy="practice">Dummy</button>
+            <button type="button" class="btn" data-dummy="squishy">Squishy</button>
+            <button type="button" class="btn" data-dummy="bruiser">Bruiser</button>
+            <button type="button" class="btn" data-dummy="tank">Full Tank</button>
+          </div>
+
+          <!-- Enemy 6-Slot Tank Inventory -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Enemy Tank Items (<span id="enemy-item-count">0</span>/6)</h3>
+              <button type="button" class="btn btn-ghost" id="btn-clear-enemy-items">Clear</button>
+            </div>
+            <div class="item-slots" id="enemy-slots" role="list" aria-label="Enemy item slots"></div>
+            <div class="equipped-tags" id="enemy-equipped-tags"></div>
+          </div>
+
+          <!-- Enemy Active Defensive Effects -->
+          <div class="section-block" id="enemy-effects-section" hidden>
+            <div class="section-heading">
+              <h3>Enemy Defensive Effects</h3>
+            </div>
+            <div class="effects-drawer" id="enemy-effects-controls"></div>
+            <div class="passive-notes-list" id="enemy-passive-notes"></div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Manual Enemy Stats -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Enemy Manual Stats</h3>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-field full">
+                <div class="stat-label-row">
+                  <label for="enemy-hp">Max Health (Base + Manual)</label>
+                  <span class="stat-total-badge accent-hp" id="total-enemy-hp">2200 HP</span>
+                </div>
+                <input type="number" id="enemy-hp" min="100" step="100" value="2200" />
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="enemy-armor">Armor</label>
+                  <span class="stat-total-badge accent-armor" id="total-enemy-armor">80</span>
+                </div>
+                <input type="number" id="enemy-armor" min="0" step="5" value="80" />
+              </div>
+
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="enemy-mr">Magic Resist</label>
+                  <span class="stat-total-badge accent-magic" id="total-enemy-mr">50</span>
+                </div>
+                <input type="number" id="enemy-mr" min="0" step="5" value="50" />
+              </div>
+            </div>
+
+            <!-- Current Health Slider -->
+            <div class="hp-bar-preview">
+              <div class="stat-label-row">
+                <label for="enemy-cur-hp-pct">Current Health (BotRK / Kraken / Shadowflame)</label>
+                <span class="stat-total-badge accent-hp" id="enemy-cur-hp-readout">100% (2200)</span>
+              </div>
+              <div class="hp-track" aria-hidden="true">
+                <div class="hp-fill" id="enemy-hp-fill" style="width:100%"></div>
+                <div class="hp-marker" style="left:40%" title="40% Shadowflame threshold"></div>
+                <div class="hp-marker" style="left:5%" title="5% Collector execute threshold"></div>
+              </div>
+              <input type="range" id="enemy-cur-hp-pct" min="1" max="100" step="1" value="100" />
+            </div>
+
+            <!-- Enemy Effective Health Summary -->
+            <div class="ehp-grid" id="enemy-ehp-summary"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SUMMONER'S RIFT ARMORY MODAL ==================== -->
+    <div class="modal-backdrop" id="armory-modal" hidden role="dialog" aria-modal="true" aria-labelledby="armory-title">
+      <div class="armory-modal">
+        <div class="armory-header">
+          <h2 id="armory-title">Summoner's Rift Armory</h2>
+          <button type="button" class="btn btn-ghost" id="btn-close-armory" aria-label="Close item picker">
+            Esc · Close
+          </button>
+        </div>
+
+        <div class="armory-toolbar">
+          <div class="armory-search-row">
+            <input
+              type="text"
+              id="armory-search"
+              placeholder="Search items, stats, or nicknames (e.g. IE, Rabadon, Liandry, BotRK, Randuin, LDR)..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-pills" id="armory-filters" role="group" aria-label="Item category filters"></div>
+        </div>
+
+        <div class="armory-content">
+          <div class="armory-grid" id="armory-grid"></div>
+          <aside class="armory-preview" id="armory-preview">
+            <p class="panel-subtitle">Hover or focus an item to inspect its Patch 26.24 stats and active passives.</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
