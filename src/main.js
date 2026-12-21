@@ -13,6 +13,7 @@ import {
   DUMMY_PRESETS,
   formatItemStatLines,
 } from './ui/presets.js';
+import { initTftView } from './ui/tftView.js';
 
 function createInitialState() {
   return {
@@ -1133,3 +1134,44 @@ function initEvents() {
 
 initEvents();
 renderAll();
+
+const tftView = initTftView();
+const lolMetaText = `Patch 26.24 (v${DDRAGON_VERSION}) · Summoner's Rift (${ITEMS.length} Items)`;
+
+function setActiveGameTab(tab, updateHash = true) {
+  const isTft = tab === 'tft';
+  $('game-tab-lol').classList.toggle('active', !isTft);
+  $('game-tab-lol').setAttribute('aria-selected', String(!isTft));
+  $('game-tab-tft').classList.toggle('active', isTft);
+  $('game-tab-tft').setAttribute('aria-selected', String(isTft));
+
+  $('lol-workbench').hidden = isTft;
+  $('tft-workbench').hidden = !isTft;
+  $('lol-preset-bar').hidden = isTft;
+  $('tft-preset-bar').hidden = !isTft;
+
+  $('patch-meta').textContent = isTft ? tftView.getMetaText() : lolMetaText;
+
+  if (state.armory.open) closeArmory();
+  if (isTft) tftView.onShow();
+
+  if (updateHash && typeof history !== 'undefined' && history.replaceState) {
+    history.replaceState(null, '', isTft ? '#tft' : '#lol');
+  }
+}
+
+document.querySelectorAll('[data-game-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => setActiveGameTab(btn.dataset.gameTab, true));
+});
+
+window.addEventListener('hashchange', () => {
+  const hash = window.location.hash.replace('#', '').toLowerCase();
+  if (hash === 'tft' || hash === 'lol') {
+    setActiveGameTab(hash, false);
+  }
+});
+
+if (window.location.hash.replace('#', '').toLowerCase() === 'tft') {
+  setActiveGameTab('tft', false);
+}
+

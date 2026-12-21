@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LoL Damage Calculator — League of Legends Patch 26.24</title>
+    <title>LoL &amp; TFT Damage Calculator — Patch 26.24 / Set 19</title>
     <meta
       name="description"
-      content="Calculate exact League of Legends Patch 26.24 auto-attack damage, continuous DPS, time-to-kill, and spell damage against custom target dummies with all 198 Summoner's Rift items and functioning passives."
+      content="Calculate exact League of Legends Patch 26.24 damage, DPS, and TTK, plus Teamfight Tactics Set 19 Carry DPS, Tank Effective HP, Role Mana Generation, and Best-in-Slot 3-item optimization."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,12 +24,39 @@
   <body>
     <header class="topbar">
       <div class="topbar-inner">
-        <div class="brand">
-          <h1>Calculator</h1>
-          <span class="brand-meta" id="patch-meta">Patch 26.24 · Summoner's Rift (198 Items)</span>
+        <div class="brand-group">
+          <div class="brand">
+            <h1>Calculator</h1>
+            <span class="brand-meta" id="patch-meta">Patch 26.24 · Summoner's Rift (198 Items)</span>
+          </div>
+
+          <div class="game-tabs" role="tablist" aria-label="Game mode">
+            <button
+              type="button"
+              role="tab"
+              class="game-tab active"
+              id="game-tab-lol"
+              data-game-tab="lol"
+              aria-selected="true"
+              aria-controls="lol-workbench"
+            >
+              League of Legends
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="game-tab"
+              id="game-tab-tft"
+              data-game-tab="tft"
+              aria-selected="false"
+              aria-controls="tft-workbench"
+            >
+              Teamfight Tactics
+            </button>
+          </div>
         </div>
 
-        <nav class="preset-bar" aria-label="Example builds">
+        <nav class="preset-bar" id="lol-preset-bar" aria-label="League of Legends example builds">
           <span class="preset-label">Presets</span>
           <button type="button" class="btn" id="preset-crit" data-preset="critAdc">Crit ADC</button>
           <button type="button" class="btn" id="preset-ap" data-preset="apBurn">AP Burn Mage</button>
@@ -37,10 +64,21 @@
           <button type="button" class="btn" id="preset-lethality" data-preset="lethality">Lethality Burst</button>
           <button type="button" class="btn btn-danger-ghost" id="btn-reset-all">Reset</button>
         </nav>
+
+        <nav class="preset-bar" id="tft-preset-bar" aria-label="TFT unit presets" hidden>
+          <span class="preset-label">Presets</span>
+          <button type="button" class="btn" id="tft-preset-apCaster" data-tft-preset="apCaster">AP Caster</button>
+          <button type="button" class="btn" id="tft-preset-adMarksman" data-tft-preset="adMarksman">AD Marksman</button>
+          <button type="button" class="btn" id="tft-preset-adFighter" data-tft-preset="adFighter">AD Fighter</button>
+          <button type="button" class="btn" id="tft-preset-apAssassin" data-tft-preset="apAssassin">AP Assassin</button>
+          <button type="button" class="btn" id="tft-preset-mainTank" data-tft-preset="mainTank">Main Tank</button>
+          <button type="button" class="btn" id="tft-preset-healTank" data-tft-preset="healTank">Shield/Heal Tank</button>
+          <button type="button" class="btn btn-danger-ghost" id="tft-btn-reset">Reset</button>
+        </nav>
       </div>
     </header>
 
-    <main class="workbench">
+    <main class="workbench" id="lol-workbench">
       <!-- ==================== LEFT PANEL: ATTACKER ==================== -->
       <section class="panel panel-attacker" aria-label="Your Champion">
         <div class="panel-header">
@@ -551,6 +589,631 @@
       </section>
     </main>
 
+    <!-- ==================== TEAMFIGHT TACTICS WORKBENCH ==================== -->
+    <main class="workbench workbench-tft" id="tft-workbench" hidden>
+      <!-- ==================== LEFT PANEL: TFT UNIT, ROLE & SPELL ==================== -->
+      <section class="panel panel-attacker" aria-label="TFT Champion Configuration">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">TFT Unit &amp; Spell</h2>
+            <span class="panel-subtitle">Role Mana Gen · 3 Item Slots · Base &amp; Spell Stats</span>
+          </div>
+          <span class="gold-readout" id="tft-role-badge">CASTER</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Unit Class / Role Selector -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Unit Role (Class Mana Rules)</h3>
+              <label class="inline-level" id="tft-stage-wrap" for="tft-stage" hidden>
+                <span>Stage</span>
+                <input type="number" id="tft-stage" min="2" max="7" step="1" value="4" />
+              </label>
+            </div>
+            <div class="role-grid" id="tft-role-grid" role="group" aria-label="TFT champion class role">
+              <button type="button" class="role-btn active" id="tft-role-caster" data-tft-role="caster">Caster</button>
+              <button type="button" class="role-btn" id="tft-role-marksman" data-tft-role="marksman">Marksman</button>
+              <button type="button" class="role-btn" id="tft-role-fighter" data-tft-role="fighter">Fighter</button>
+              <button type="button" class="role-btn" id="tft-role-assassin" data-tft-role="assassin">Assassin</button>
+              <button type="button" class="role-btn" id="tft-role-tank" data-tft-role="tank">Tank</button>
+              <button type="button" class="role-btn" id="tft-role-specialist" data-tft-role="specialist">Specialist</button>
+            </div>
+            <div class="role-callout" id="tft-role-summary"></div>
+
+            <!-- Specialist Custom Mana Inputs -->
+            <div class="stat-grid" id="tft-specialist-controls" hidden>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-custom-mana-atk">Mana / Attack</label></div>
+                <input type="number" id="tft-custom-mana-atk" min="0" max="40" step="1" value="8" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-custom-mana-sec">Mana / Sec</label></div>
+                <input type="number" id="tft-custom-mana-sec" min="0" max="20" step="0.5" value="1" />
+              </div>
+              <div class="stat-field full">
+                <label class="toggle-label">
+                  <input type="checkbox" id="tft-custom-mana-dmg" />
+                  <span>Gains Mana from Taking Damage (Tank rule: 1% pre + 3% post)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3-Slot TFT Inventory with BiS Lock Toggles -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Equipped Items (<span id="tft-item-count">0</span>/3)</h3>
+              <div class="inline-actions">
+                <button type="button" class="btn btn-ghost" id="tft-btn-equip-bis" title="Equip #1 Best-in-Slot build">
+                  Equip BiS
+                </button>
+                <button type="button" class="btn btn-ghost" id="tft-btn-clear-items">Clear</button>
+              </div>
+            </div>
+            <div class="tft-item-slots" id="tft-item-slots" role="list" aria-label="TFT 3 item slots"></div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Spell & Mana Configuration -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Spell &amp; Mana Cost</h3>
+              <span class="stat-total-badge accent-magic" id="tft-spell-preview-badge">0/60 Mana</span>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-spell-start-mana">Start Mana</label></div>
+                <input type="number" id="tft-spell-start-mana" min="0" max="300" step="5" value="10" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-spell-max-mana">Max Mana</label>
+                  <span class="stat-total-badge">0 = passive</span>
+                </div>
+                <input type="number" id="tft-spell-max-mana" min="0" max="300" step="5" value="60" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-spell-cast-time">Cast Time (s)</label></div>
+                <input type="number" id="tft-spell-cast-time" min="0" max="5" step="0.1" value="0.6" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-spell-mana-lock">Mana Lock (s)</label></div>
+                <input type="number" id="tft-spell-mana-lock" min="0" max="8" step="0.1" value="1.0" />
+              </div>
+            </div>
+
+            <!-- Offensive Spell Scaling (Carry / Fighter / Assassin) -->
+            <div class="tft-spell-block" id="tft-spell-offense-block">
+              <div class="stat-group-title">Spell Offensive Scaling</div>
+              <div class="segmented segmented-type" role="group" aria-label="TFT spell damage type" style="width:100%;">
+                <button type="button" id="tft-spell-type-physical" data-tft-spell-type="physical" style="flex:1;">Physical</button>
+                <button type="button" id="tft-spell-type-magic" data-tft-spell-type="magic" class="active" style="flex:1;">Magic</button>
+                <button type="button" id="tft-spell-type-true" data-tft-spell-type="true" style="flex:1;">True</button>
+              </div>
+              <div class="stat-grid">
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-ap-base">AP Base (@100 AP)</label></div>
+                  <input type="number" id="tft-spell-ap-base" min="0" step="20" value="460" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-ad-ratio">AD Scaling</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-ad-ratio" min="0" step="10" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-targets">Targets Hit (AoE)</label></div>
+                  <input type="number" id="tft-spell-targets" min="1" max="8" step="0.5" value="1.5" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-flat">Flat / Non-Scaling</label></div>
+                  <input type="number" id="tft-spell-flat" min="0" step="20" value="0" />
+                </div>
+              </div>
+              <div class="checkbox-row">
+                <label class="toggle-label">
+                  <input type="checkbox" id="tft-spell-precision" />
+                  <span>Spell Has Innate Precision (Can Crit)</span>
+                </label>
+              </div>
+              <details class="collapsible">
+                <summary>Bonus HP / Armor / MR Spell Scaling</summary>
+                <div class="collapsible-body">
+                  <div class="spell-inputs-grid">
+                    <div class="stat-field">
+                      <div class="stat-label-row"><label for="tft-spell-hp-ratio">% Max HP</label></div>
+                      <div class="input-wrap has-suffix">
+                        <input type="number" id="tft-spell-hp-ratio" min="0" step="2" value="0" />
+                        <span class="input-suffix">%</span>
+                      </div>
+                    </div>
+                    <div class="stat-field">
+                      <div class="stat-label-row"><label for="tft-spell-armor-ratio">% Armor</label></div>
+                      <div class="input-wrap has-suffix">
+                        <input type="number" id="tft-spell-armor-ratio" min="0" step="10" value="0" />
+                        <span class="input-suffix">%</span>
+                      </div>
+                    </div>
+                    <div class="stat-field">
+                      <div class="stat-label-row"><label for="tft-spell-mr-ratio">% MR</label></div>
+                      <div class="input-wrap has-suffix">
+                        <input type="number" id="tft-spell-mr-ratio" min="0" step="10" value="0" />
+                        <span class="input-suffix">%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- Defensive Spell Scaling (Tank / Bruiser Shields, Heals & Buffs) -->
+            <div class="tft-spell-block" id="tft-spell-defense-block" hidden>
+              <div class="stat-group-title">Tank Spell Defensive Effects (Shield / Heal / Buff)</div>
+              <div class="stat-grid">
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-shield-base">Shield (@100 AP)</label></div>
+                  <input type="number" id="tft-spell-shield-base" min="0" step="25" value="420" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-shield-hp">Shield % Max HP</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-shield-hp" min="0" step="1" value="10" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-heal-base">Heal (@100 AP)</label></div>
+                  <input type="number" id="tft-spell-heal-base" min="0" step="25" value="0" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-heal-hp">Heal % Max HP</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-heal-hp" min="0" step="1" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-heal-missing">Heal % Missing HP</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-heal-missing" min="0" step="2" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-buff-dur">Shield / Buff Dur.</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-buff-dur" min="1" max="15" step="0.5" value="4" />
+                    <span class="input-suffix">s</span>
+                  </div>
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-bonus-res">Temp AR &amp; MR</label></div>
+                  <input type="number" id="tft-spell-bonus-res" min="0" step="5" value="0" />
+                </div>
+                <div class="stat-field">
+                  <div class="stat-label-row"><label for="tft-spell-bonus-dur">Temp Durability</label></div>
+                  <div class="input-wrap has-suffix">
+                    <input type="number" id="tft-spell-bonus-dur" min="0" max="75" step="5" value="0" />
+                    <span class="input-suffix">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Unit Base Stats -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Unit Base Stats (Star-Scaled)</h3>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-hp">Base Health</label>
+                  <span class="stat-total-badge accent-hp" id="tft-total-hp">1,150</span>
+                </div>
+                <input type="number" id="tft-base-hp" min="100" step="50" value="1150" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-ad">Base AD</label>
+                  <span class="stat-total-badge accent-phys" id="tft-total-ad">50</span>
+                </div>
+                <input type="number" id="tft-base-ad" min="1" step="5" value="50" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-ap">Base AP</label>
+                  <span class="stat-total-badge accent-magic" id="tft-total-ap">100</span>
+                </div>
+                <input type="number" id="tft-base-ap" min="0" step="10" value="100" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-as">Base Attack Speed</label>
+                  <span class="stat-total-badge accent-gold" id="tft-total-as">0.75/s</span>
+                </div>
+                <input type="number" id="tft-base-as" min="0.2" max="3.0" step="0.05" value="0.75" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-armor">Base Armor</label>
+                  <span class="stat-total-badge accent-armor" id="tft-total-armor">30</span>
+                </div>
+                <input type="number" id="tft-base-armor" min="0" step="5" value="30" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-base-mr">Base Magic Resist</label>
+                  <span class="stat-total-badge accent-magic" id="tft-total-mr">30</span>
+                </div>
+                <input type="number" id="tft-base-mr" min="0" step="5" value="30" />
+              </div>
+            </div>
+
+            <!-- Trait & Augment Bonus Stats -->
+            <details class="collapsible">
+              <summary>Traits &amp; Augments Bonuses (Fills Stat Buckets)</summary>
+              <div class="collapsible-body">
+                <div class="stat-grid">
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-ad">Bonus AD %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-ad" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-ap">Bonus AP</label></div>
+                    <input type="number" id="tft-trait-ap" step="5" value="20" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-as">Bonus AS %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-as" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-amp">Damage Amp %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-amp" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-hp">Bonus Flat HP</label></div>
+                    <input type="number" id="tft-trait-hp" step="50" value="0" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-hp-pct">Bonus Max HP %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-hp-pct" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-armor">Bonus Armor</label></div>
+                    <input type="number" id="tft-trait-armor" step="5" value="0" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-mr">Bonus MR</label></div>
+                    <input type="number" id="tft-trait-mr" step="5" value="0" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-durability">Durability %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-durability" min="0" max="80" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-mana-regen">Extra Mana/sec</label></div>
+                    <input type="number" id="tft-trait-mana-regen" min="0" step="1" value="0" />
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-crit">Crit Chance %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-crit" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field">
+                    <div class="stat-label-row"><label for="tft-trait-crit-dmg">Crit Damage %</label></div>
+                    <div class="input-wrap has-suffix">
+                      <input type="number" id="tft-trait-crit-dmg" step="5" value="0" />
+                      <span class="input-suffix">%</span>
+                    </div>
+                  </div>
+                  <div class="stat-field full">
+                    <label class="toggle-label">
+                      <input type="checkbox" id="tft-trait-precision" />
+                      <span>Trait / Augment Grants Precision (e.g. Jeweled Lotus / Executioner)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CENTER PANEL: TFT OUTPUT & BiS OPTIMIZER ==================== -->
+      <section class="panel panel-output" aria-label="TFT Simulation and Best-in-Slot Optimizer">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">TFT Combat Output &amp; BiS Optimizer</h2>
+            <span class="panel-subtitle" id="tft-output-subtitle">Evaluates all 35 craftable items across your unit stats, role mana &amp; spell</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Mode Switcher: Carry DPS vs Tank Effective HP -->
+          <div class="segmented segmented-lg" role="tablist" aria-label="TFT optimization mode">
+            <button type="button" role="tab" id="tft-mode-carry" data-tft-mode="carry" class="active" aria-selected="true">
+              Carry Mode (DPS)
+            </button>
+            <button type="button" role="tab" id="tft-mode-tank" data-tft-mode="tank" aria-selected="false">
+              Tank Mode (Effective HP)
+            </button>
+          </div>
+
+          <!-- Hero Metrics -->
+          <div id="tft-hero-output"></div>
+
+          <!-- Composition Bar -->
+          <div class="split-bar-wrap" id="tft-split-bar"></div>
+
+          <!-- Best-in-Slot (BiS) Optimizer Panel -->
+          <div class="section-block bis-panel">
+            <div class="section-heading">
+              <div>
+                <h3 id="tft-bis-heading">Best-in-Slot (BiS) 3-Item Builds</h3>
+                <span class="panel-subtitle" id="tft-bis-meta"></span>
+              </div>
+              <div class="segmented" role="tablist" aria-label="BiS ranking view">
+                <button type="button" id="tft-bis-tab-trio" data-tft-bis-view="trio" class="active">Top 3-Item</button>
+                <button type="button" id="tft-bis-tab-single" data-tft-bis-view="single">Next Item</button>
+              </div>
+            </div>
+
+            <div class="bis-controls-bar">
+              <div class="checkbox-row">
+                <label class="toggle-label">
+                  <input type="checkbox" id="tft-bis-allow-dupes" />
+                  <span>Allow Duplicate Items</span>
+                </label>
+                <label class="toggle-label">
+                  <input type="checkbox" id="tft-bis-role-pool" />
+                  <span id="tft-bis-pool-label">Role Items Only</span>
+                </label>
+              </div>
+              <span class="lock-status-chip" id="tft-lock-status">Optimizing all 3 slots</span>
+            </div>
+
+            <div class="bis-list" id="tft-bis-list"></div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Breakdown Table -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3 id="tft-breakdown-heading">Combat Breakdown</h3>
+              <span class="panel-subtitle" id="tft-breakdown-subtitle"></span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="breakdown-table" aria-label="TFT combat breakdown">
+                <thead id="tft-breakdown-thead"></thead>
+                <tbody id="tft-breakdown-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Mana Generation & Stat Ramp Summary -->
+          <div class="section-block">
+            <div class="section-heading">
+              <h3>Mana Generation &amp; Cast Cadence</h3>
+              <span class="panel-subtitle" id="tft-mana-rate-summary"></span>
+            </div>
+            <div class="resist-grid" id="tft-mana-pipeline"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RIGHT PANEL: COMBAT SCENARIO ==================== -->
+      <section class="panel panel-enemy" aria-label="TFT Combat Scenario">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="tft-scenario-title">Target &amp; Fight Scenario</h2>
+            <span class="panel-subtitle" id="tft-scenario-subtitle">Enemy defenses, fight length &amp; team debuffs</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- CARRY SCENARIO CONTROLS -->
+          <div id="tft-carry-scenario-panel" class="section-block">
+            <div class="dummy-presets" role="group" aria-label="TFT enemy target presets">
+              <button type="button" class="btn" data-tft-dummy="squishy">Squishy</button>
+              <button type="button" class="btn" data-tft-dummy="bruiser">Bruiser</button>
+              <button type="button" class="btn" data-tft-dummy="mainTank">Main Tank</button>
+              <button type="button" class="btn" data-tft-dummy="megaTank">Mega Tank</button>
+            </div>
+
+            <div class="stat-group-title">Enemy Target Stats</div>
+            <div class="stat-grid">
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-target-hp">Target Max HP</label></div>
+                <input type="number" id="tft-target-hp" min="200" step="200" value="3200" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-target-durability">Target Durability</label></div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="tft-target-durability" min="0" max="80" step="5" value="0" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-target-armor">Target Armor</label>
+                  <span class="stat-total-badge accent-armor" id="tft-target-eff-armor">90</span>
+                </div>
+                <input type="number" id="tft-target-armor" min="0" step="10" value="90" />
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row">
+                  <label for="tft-target-mr">Target MR</label>
+                  <span class="stat-total-badge accent-magic" id="tft-target-eff-mr">90</span>
+                </div>
+                <input type="number" id="tft-target-mr" min="0" step="10" value="90" />
+              </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="stat-group-title">Fight Conditions</div>
+            <div class="effect-slider-row">
+              <div class="effect-slider-top">
+                <label for="tft-fight-duration">Fight Duration (Rageblade / Archangel ramp)</label>
+                <span class="effect-slider-val" id="tft-fight-duration-val">15s</span>
+              </div>
+              <input type="range" id="tft-fight-duration" min="5" max="30" step="1" value="15" />
+            </div>
+
+            <div class="effect-slider-row">
+              <div class="effect-slider-top">
+                <label for="tft-incoming-hits">Incoming Hits/sec (Titan's / Tank Mana)</label>
+                <span class="effect-slider-val" id="tft-incoming-hits-val">0.0/s</span>
+              </div>
+              <input type="range" id="tft-incoming-hits" min="0" max="5" step="0.5" value="0" />
+            </div>
+
+            <div class="effects-drawer">
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Target Is a Tank (Giant Slayer +15% Amp)</span>
+                <input type="checkbox" id="tft-target-is-tank" checked />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Team Already Has Sunder (-30% Armor)</span>
+                <input type="checkbox" id="tft-team-sunder" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Team Already Has Shred (-30% MR)</span>
+                <input type="checkbox" id="tft-team-shred" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Team Already Has Burn (1% HP/s)</span>
+                <input type="checkbox" id="tft-team-burn" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Above 50% HP (Hand of Justice 2× AD/AP)</span>
+                <input type="checkbox" id="tft-above-half-hp" checked />
+              </label>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Final Ramped Combat Stats Summary -->
+            <div class="section-block">
+              <div class="section-heading">
+                <h3>End-of-Fight Ramped Stats</h3>
+              </div>
+              <div class="ehp-grid" id="tft-carry-ramped-summary"></div>
+            </div>
+          </div>
+
+          <!-- TANK SCENARIO CONTROLS -->
+          <div id="tft-tank-scenario-panel" class="section-block" hidden>
+            <div class="dummy-presets" role="group" aria-label="Enemy lobby damage profile presets">
+              <button type="button" class="btn" data-tft-lobby="balanced">Balanced</button>
+              <button type="button" class="btn" data-tft-lobby="heavyAd">AD Heavy</button>
+              <button type="button" class="btn" data-tft-lobby="heavyAp">AP Heavy</button>
+              <button type="button" class="btn" data-tft-lobby="shredWound">Shred+Burn</button>
+            </div>
+
+            <div class="stat-group-title">Incoming Enemy Pressure</div>
+            <div class="effect-slider-row">
+              <div class="effect-slider-top">
+                <label for="tft-incoming-dps">Incoming Pre-Mitigation DPS</label>
+                <span class="effect-slider-val" id="tft-incoming-dps-val">1350 DPS</span>
+              </div>
+              <input type="range" id="tft-incoming-dps" min="300" max="3000" step="50" value="1350" />
+            </div>
+
+            <div class="effect-slider-row">
+              <div class="effect-slider-top">
+                <label for="tft-enemies-targeting">Enemies Targeting Tank (Gargoyle Stoneplate)</label>
+                <span class="effect-slider-val" id="tft-enemies-targeting-val">3 enemies</span>
+              </div>
+              <input type="range" id="tft-enemies-targeting" min="1" max="6" step="1" value="3" />
+            </div>
+
+            <div class="stat-group-title">Lobby Damage Mix (Normalized to 100%)</div>
+            <div class="spell-inputs-grid">
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-dmg-phys">Physical</label></div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="tft-dmg-phys" min="0" max="100" step="5" value="50" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-dmg-magic">Magic</label></div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="tft-dmg-magic" min="0" max="100" step="5" value="45" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+              <div class="stat-field">
+                <div class="stat-label-row"><label for="tft-dmg-true">True</label></div>
+                <div class="input-wrap has-suffix">
+                  <input type="number" id="tft-dmg-true" min="0" max="100" step="5" value="5" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="effects-drawer">
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Enemy Applies Sunder (-30% Armor)</span>
+                <input type="checkbox" id="tft-enemy-sunder" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Enemy Applies Shred (-30% MR)</span>
+                <input type="checkbox" id="tft-enemy-shred" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Enemy Applies Wound (-33% Healing)</span>
+                <input type="checkbox" id="tft-enemy-wound" />
+              </label>
+              <label class="effect-control-row" style="cursor:pointer;">
+                <span>Enemy Applies Burn (1% Max HP/s True)</span>
+                <input type="checkbox" id="tft-enemy-burn" />
+              </label>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Tank Multiplicative EHP Buckets -->
+            <div class="section-block">
+              <div class="section-heading">
+                <h3>EHP Buckets (HP × Resists × Durability)</h3>
+              </div>
+              <div class="ehp-grid" id="tft-tank-buckets-summary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
     <!-- ==================== SUMMONER'S RIFT ARMORY MODAL ==================== -->
     <div class="modal-backdrop" id="armory-modal" hidden role="dialog" aria-modal="true" aria-labelledby="armory-title">
       <div class="armory-modal">
@@ -577,6 +1240,37 @@
           <div class="armory-grid" id="armory-grid"></div>
           <aside class="armory-preview" id="armory-preview">
             <p class="panel-subtitle">Hover or focus an item to inspect its Patch 26.24 stats and active passives.</p>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TFT ITEM ARMORY MODAL ==================== -->
+    <div class="modal-backdrop" id="tft-armory-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tft-armory-title">
+      <div class="armory-modal">
+        <div class="armory-header">
+          <h2 id="tft-armory-title">Teamfight Tactics Armory — Set 19</h2>
+          <button type="button" class="btn btn-ghost" id="tft-btn-close-armory" aria-label="Close TFT item picker">
+            Esc · Close
+          </button>
+        </div>
+
+        <div class="armory-toolbar">
+          <div class="armory-search-row">
+            <input
+              type="text"
+              id="tft-armory-search"
+              placeholder="Search TFT items, recipes, or nicknames (e.g. JG, IE, Shojin, Blue Buff, Rageblade, Warmog, DClaw, Flail)..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="filter-pills" id="tft-armory-filters" role="group" aria-label="TFT item category filters"></div>
+        </div>
+
+        <div class="armory-content">
+          <div class="armory-grid" id="tft-armory-grid"></div>
+          <aside class="armory-preview" id="tft-armory-preview">
+            <p class="panel-subtitle">Hover an item to inspect its Set 19 recipe, stats, and passive effect.</p>
           </aside>
         </div>
       </div>
