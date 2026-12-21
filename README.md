@@ -14,6 +14,7 @@ An interactive League of Legends (**Patch 26.24 / Data Dragon 16.24.1**, Summone
 - **Auto Attack + Continuous DPS & Spell Output**:
   - **Auto Attack Mode**: Non-crit, Critical Strike, Expected Single Hit, Sustained Continuous Auto-Attack DPS (up to 3.00 AS cap), and a full 100% → 0% HP Kill Simulation (TTK & Autos to Kill).
   - **Spell Mode**: Configurable Base Damage, AD Scaling (Total or Bonus), AP Scaling, Physical / Magic / True damage type, item procs, on-hit, and crit toggles.
+- **Best Next Tank Item Optimizer**: Automatically simulates every candidate tank item (or defensive component / hybrid item) against the configured attacker and ranks them by **Max Survivability Gain** (TTK increase vs. autos or Casts-to-Kill vs. spells) or **Best Value per 1,000 Gold**, with 1-click Equip/Swap directly into the Target Dummy.
 
 ## Run Locally
 

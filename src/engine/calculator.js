@@ -1476,10 +1476,12 @@ function simulateAutoAttackKill({
   const hasCollector = attackerStats.uniqueIds.has('6676');
   const hasKraken = attackerStats.uniqueIds.has('6672');
   const hasHull = attackerStats.uniqueIds.has('3181');
-  const maxAutos = 250;
+  const maxAutos = 1000;
+  let continuousAutos = 0;
 
   while (remainingHp > 0 && autos < maxAutos) {
     autos += 1;
+    const hpBeforeHit = remainingHp;
     const hpPct = (remainingHp / maxHp) * 100;
     const missFrac = 1 - remainingHp / maxHp;
     const isPhantom = guinsooMaxed && autos % 3 === 0;
@@ -1532,25 +1534,37 @@ function simulateAutoAttackKill({
     }
 
     const hpDmg = res.physical + magicToHp + res.trueDmg;
-    remainingHp = Math.max(0, remainingHp - hpDmg);
-    totalDealt += hpDmg;
+    const lethalThreshold = hasCollector ? maxHp * 0.05 : 0;
+    const hpNeededToKill = Math.max(0, hpBeforeHit - lethalThreshold);
 
-    // Collector 5% execute
-    if (hasCollector && remainingHp > 0 && remainingHp < maxHp * 0.05) {
-      totalDealt += remainingHp;
+    if (hpDmg <= 0) {
+      continuousAutos = maxAutos;
+      break;
+    }
+
+    if (hpDmg >= hpNeededToKill) {
+      continuousAutos += clamp(hpNeededToKill / hpDmg, 0, 1);
+      totalDealt += hpBeforeHit;
       remainingHp = 0;
+    } else {
+      continuousAutos += 1;
+      remainingHp = Math.max(0, hpBeforeHit - hpDmg);
+      totalDealt += hpDmg;
     }
   }
 
   // First auto lands immediately at t = 0; subsequent autos every 1 / AS seconds
   const timeToKill = autos <= 1 ? 0 : (autos - 1) / effectiveAttackSpeed;
+  const continuousTtk = continuousAutos / effectiveAttackSpeed;
   const elapsedForDps = autos / effectiveAttackSpeed;
   const averageKillDps = elapsedForDps > 0 ? totalDealt / elapsedForDps : totalDealt;
 
   return {
     autosToKill: autos,
+    continuousAutos,
     killed: remainingHp <= 0,
     timeToKill,
+    continuousTtk,
     averageKillDps,
     collectorTriggered: hasCollector && remainingHp <= 0,
   };

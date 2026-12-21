@@ -404,6 +404,53 @@
             </div>
             <div class="resist-grid" id="resist-pipeline"></div>
           </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Best Next Tank Item Advisor -->
+          <div class="section-block" id="tank-advisor-section">
+            <div class="section-heading">
+              <h3>Best Next Tank Item</h3>
+              <span class="panel-subtitle" id="tank-advisor-context">Testing next open Target Dummy slot</span>
+            </div>
+
+            <div class="advisor-toolbar">
+              <div class="segmented" role="group" aria-label="Sort tank recommendations">
+                <button type="button" id="tank-sort-surv" data-tank-sort="survivability" class="active">
+                  Max Survivability
+                </button>
+                <button type="button" id="tank-sort-gold" data-tank-sort="goldValue">
+                  Best / 1k Gold
+                </button>
+              </div>
+
+              <div class="segmented" role="group" aria-label="Tank item pool">
+                <button type="button" id="tank-pool-tank" data-tank-pool="tank" class="active">
+                  Tank Items
+                </button>
+                <button type="button" id="tank-pool-comp" data-tank-pool="components">
+                  + Components
+                </button>
+                <button type="button" id="tank-pool-all" data-tank-pool="allDefensive">
+                  All Defensive
+                </button>
+              </div>
+
+              <div class="advisor-slot-picker" id="tank-replace-slot-wrap" hidden>
+                <label for="tank-replace-slot">Replace</label>
+                <select id="tank-replace-slot" aria-label="Target dummy slot to evaluate replacing">
+                  <option value="0">Slot 1</option>
+                  <option value="1">Slot 2</option>
+                  <option value="2">Slot 3</option>
+                  <option value="3">Slot 4</option>
+                  <option value="4">Slot 5</option>
+                  <option value="5" selected>Slot 6</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="advisor-list" id="tank-advisor-list" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
@@ -495,6 +542,10 @@
 
             <!-- Enemy Effective Health Summary -->
             <div class="ehp-grid" id="enemy-ehp-summary"></div>
+
+            <button type="button" class="btn btn-gold" id="btn-jump-tank-advisor" style="width:100%;">
+              View Ideal Tank Items Against This Attacker
+            </button>
           </div>
         </div>
       </section>

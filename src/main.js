@@ -6,6 +6,7 @@ import {
   getActiveControlsForItems,
 } from './engine/effects.js';
 import { calculateAutoAttack, calculateSpell } from './engine/calculator.js';
+import { rankTankItems } from './engine/tankOptimizer.js';
 import {
   ITEM_SEARCH_ALIASES,
   BUILD_PRESETS,
@@ -63,6 +64,12 @@ function createInitialState() {
       damageType: 'physical',
     },
     effects: getDefaultEffectState(),
+    tankAdvisor: {
+      sortBy: 'survivability', // 'survivability' | 'goldValue'
+      pool: 'tank', // 'tank' | 'components' | 'allDefensive'
+      replaceSlot: 5,
+      showAll: false,
+    },
     armory: {
       open: false,
       target: 'attacker', // 'attacker' | 'enemy'
@@ -756,6 +763,106 @@ function renderCalculation() {
 
   renderAlerts(result);
   renderResistPipeline(e);
+  renderTankAdvisor();
+}
+
+function renderTankAdvisor() {
+  const { sortBy, pool, replaceSlot, showAll } = state.tankAdvisor;
+  const ranking = rankTankItems({
+    mode: state.mode,
+    attacker: state.attacker,
+    enemy: state.enemy,
+    spell: state.spell,
+    effectState: state.effects,
+    empoweredBonus: state.empoweredBonus,
+    pool,
+    sortBy,
+    replaceSlot,
+    limit: showAll ? 0 : 6,
+  });
+
+  // Update toolbar active states
+  document.querySelectorAll('[data-tank-sort]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tankSort === sortBy);
+  });
+  document.querySelectorAll('[data-tank-pool]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tankPool === pool);
+  });
+
+  const slotWrap = $('tank-replace-slot-wrap');
+  slotWrap.hidden = !ranking.isFull;
+  if (ranking.isFull) {
+    $('tank-replace-slot').value = String(ranking.targetSlot);
+  }
+
+  const ctx = $('tank-advisor-context');
+  const metricDesc =
+    state.mode === 'auto' ? 'by Time-to-Kill vs continuous AAs' : 'by Casts-to-Kill vs this spell';
+  if (ranking.isFull) {
+    const curName = ITEMS_BY_ID[ranking.replacedItemId]?.name || `Slot ${ranking.targetSlot + 1}`;
+    ctx.textContent = `6/6 full · comparing replacements for ${curName} (${metricDesc})`;
+  } else {
+    ctx.textContent = `Next open Target Dummy slot (#${ranking.targetSlot + 1}) · ${metricDesc}`;
+  }
+
+  const listEl = $('tank-advisor-list');
+  if (!ranking.results.length) {
+    listEl.innerHTML = `<div class="panel-subtitle" style="padding:10px 0;">No remaining candidate tank items in this filter.</div>`;
+    return;
+  }
+
+  const rowsHtml = ranking.results
+    .map((entry, idx) => {
+      const { item, summary, survGainPct, survGainPer1kGold, after, before, isCurrentlyEquippedInSlot } =
+        entry;
+      const isTop = idx === 0;
+      const gainSign = survGainPct >= 0 ? '+' : '';
+      const valSign = survGainPer1kGold >= 0 ? '+' : '';
+
+      let metricMain = '';
+      let metricSub = '';
+      if (state.mode === 'auto') {
+        const ttkDelta = after.continuousTtk - before.continuousTtk;
+        metricMain = `${after.continuousTtk.toFixed(1)}s TTK`;
+        metricSub = `${ttkDelta >= 0 ? '+' : ''}${ttkDelta.toFixed(1)}s · ${fmt(after.dps)} DPS`;
+      } else {
+        metricMain = `${after.castsToKill.toFixed(1)} casts`;
+        metricSub = `${fmt(after.pctMaxHpTaken, 1)}% HP/cast`;
+      }
+
+      const actionHtml = isCurrentlyEquippedInSlot
+        ? `<span class="panel-subtitle" style="padding:0 6px;">Current</span>`
+        : `<button type="button" class="btn ${isTop ? 'btn-gold' : ''} advisor-equip-btn" data-equip-tank="${item.id}" data-equip-slot="${ranking.targetSlot}">${ranking.isFull ? 'Swap' : 'Equip'}</button>`;
+
+      return `
+        <div class="advisor-row ${isTop ? 'top-pick' : ''}">
+          <span class="advisor-rank">#${idx + 1}</span>
+          <img src="${ITEM_ICON_BASE}${item.icon}" alt="${escapeHtml(item.name)}" class="advisor-icon" loading="lazy" />
+          <div class="advisor-item-meta">
+            <span class="advisor-item-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)} <span class="gold-readout" style="font-size:0.71rem;">${item.gold}g</span></span>
+            <span class="advisor-item-sub" title="${escapeHtml(item.passive || summary)}">${escapeHtml(summary)}</span>
+          </div>
+          <div class="advisor-metric-col">
+            <span class="advisor-metric-main">${escapeHtml(metricMain)}</span>
+            <span class="advisor-metric-sub">${escapeHtml(metricSub)}</span>
+          </div>
+          <div class="advisor-gain-col">
+            <span class="advisor-gain-pct">${sortBy === 'goldValue' ? `${valSign}${fmt(survGainPer1kGold, 1)}%/1k` : `${gainSign}${fmt(survGainPct, 1)}%`}</span>
+            <span class="advisor-gain-gold">${sortBy === 'goldValue' ? `${gainSign}${fmt(survGainPct, 1)}% total` : `${valSign}${fmt(survGainPer1kGold, 1)}%/1k g`}</span>
+          </div>
+          ${actionHtml}
+        </div>`;
+    })
+    .join('');
+
+  const toggleHtml =
+    ranking.totalEvaluated > 6
+      ? `<button type="button" class="btn btn-ghost" id="btn-toggle-tank-all" style="align-self:center;margin-top:2px;">${
+          showAll ? 'Show Top 6' : `Show All ${ranking.totalEvaluated} Candidates`
+        }</button>`
+      : '';
+
+  listEl.innerHTML = rowsHtml + toggleHtml;
 }
 
 function renderAll() {
@@ -984,6 +1091,43 @@ function initEvents() {
     if (!btn || btn.dataset.itemId === state.armory.previewItemId) return;
     state.armory.previewItemId = btn.dataset.itemId;
     renderArmoryPreview();
+  });
+
+  // Tank Item Advisor events
+  document.querySelectorAll('[data-tank-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tankAdvisor.sortBy = btn.dataset.tankSort;
+      renderTankAdvisor();
+    });
+  });
+
+  document.querySelectorAll('[data-tank-pool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tankAdvisor.pool = btn.dataset.tankPool;
+      renderTankAdvisor();
+    });
+  });
+
+  $('tank-replace-slot').addEventListener('change', (ev) => {
+    state.tankAdvisor.replaceSlot = Number(ev.target.value) || 0;
+    renderTankAdvisor();
+  });
+
+  $('tank-advisor-list').addEventListener('click', (ev) => {
+    const toggleAll = ev.target.closest('#btn-toggle-tank-all');
+    if (toggleAll) {
+      state.tankAdvisor.showAll = !state.tankAdvisor.showAll;
+      renderTankAdvisor();
+      return;
+    }
+    const equipBtn = ev.target.closest('[data-equip-tank]');
+    if (equipBtn) {
+      equipItem('enemy', Number(equipBtn.dataset.equipSlot), equipBtn.dataset.equipTank);
+    }
+  });
+
+  $('btn-jump-tank-advisor').addEventListener('click', () => {
+    $('tank-advisor-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 }
 

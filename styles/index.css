@@ -1374,6 +1374,165 @@ details.collapsible .collapsible-body {
   color: var(--ink-muted);
 }
 
+/* ---------- Tank Item Advisor ---------- */
+.advisor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.advisor-slot-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
+.advisor-slot-picker select {
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.advisor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.advisor-row {
+  display: grid;
+  grid-template-columns: 24px 32px minmax(140px, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.advisor-row:hover {
+  background: var(--bg-surface-raised);
+  border-color: var(--border-medium);
+}
+
+.advisor-row.top-pick {
+  border-color: var(--border-gold);
+}
+
+@media (max-width: 620px) {
+  .advisor-row {
+    grid-template-columns: 20px 30px 1fr auto;
+    row-gap: 6px;
+  }
+  .advisor-metric-col {
+    grid-column: 1 / 4;
+  }
+}
+
+.advisor-rank {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.advisor-row.top-pick .advisor-rank {
+  color: var(--gold-bright);
+}
+
+.advisor-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  display: block;
+}
+
+.advisor-item-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.advisor-item-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.advisor-item-sub {
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.advisor-metric-col {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.advisor-metric-main {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.advisor-metric-sub {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.advisor-gain-col {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 72px;
+}
+
+.advisor-gain-pct {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--stat-hp);
+  white-space: nowrap;
+}
+
+.advisor-gain-gold {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.advisor-equip-btn {
+  padding: 5px 9px;
+  font-size: 0.73rem;
+  white-space: nowrap;
+}
+
 /* ---------- Subtle Scrollbars ---------- */
 ::-webkit-scrollbar {
   width: 8px;
