@@ -1,4 +1,4 @@
-# Rift Arithmetic — League of Legends Damage & DPS Calculator
+# LoL Damage Calculator
 
 An interactive League of Legends (**Patch 26.24 / Data Dragon 16.24.1**, Summoner's Rift) damage and DPS calculator built with zero runtime dependencies.
 
