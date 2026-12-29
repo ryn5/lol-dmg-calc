@@ -267,6 +267,11 @@ def main():
 
         passive_text = PASSIVE_OVERRIDES.get(iid) or clean_passive(d.get('description', ''))
 
+        sr_from = [
+            x for x in d.get('from', [])
+            if x in data and int(x) < 7000 and data[x].get('maps', {}).get('11', False)
+        ]
+
         items.append({
             'id': iid,
             'name': d['name'],
@@ -275,6 +280,7 @@ def main():
             'isTank': is_tank,
             'categories': sorted(cats),
             'stats': stats,
+            'from': sr_from,
             'passive': passive_text,
             'icon': d['image']['full'],
         })

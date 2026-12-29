@@ -8,6 +8,14 @@ import {
 import { calculateAutoAttack, calculateSpell } from './engine/calculator.js';
 import { rankTankItems } from './engine/tankOptimizer.js';
 import {
+  STAT_EQUIVALENCY_DEFS,
+  STAT_AMOUNT_PRESETS,
+  FEATURED_BUILD_TARGETS,
+  getDefaultStatAmounts,
+  calculateStatEquivalencies,
+  compareBuildComponents,
+} from './engine/statEquivalency.js';
+import {
   ITEM_SEARCH_ALIASES,
   BUILD_PRESETS,
   DUMMY_PRESETS,
@@ -65,6 +73,15 @@ function createInitialState() {
       damageType: 'physical',
     },
     effects: getDefaultEffectState(),
+    statEquiv: {
+      view: 'table', // 'table' | 'components'
+      metric: 'dps', // 'dps' | 'single'
+      equivBase: 'auto', // 'auto' | 'ad' | 'ap'
+      preset: 'ieCompare', // 'ieCompare' | 'bigComponents' | 'perUnit' | 'custom'
+      amounts: getDefaultStatAmounts(),
+      targetItemId: '3031', // Infinity Edge
+      compSortBy: 'goldValue', // 'goldValue' | 'damage'
+    },
     tankAdvisor: {
       sortBy: 'survivability', // 'survivability' | 'goldValue'
       pool: 'tank', // 'tank' | 'components' | 'allDefensive'
@@ -764,7 +781,274 @@ function renderCalculation() {
 
   renderAlerts(result);
   renderResistPipeline(e);
+  renderStatEquivalencies();
   renderTankAdvisor();
+}
+
+let equivTableInitialized = false;
+
+function populateBuildTargetDropdown() {
+  const sel = $('stat-equiv-target-item');
+  if (!sel) return;
+
+  const featuredIds = new Set(FEATURED_BUILD_TARGETS);
+  const featuredOptions = FEATURED_BUILD_TARGETS.map((id) => ITEMS_BY_ID[id])
+    .filter((it) => it && it.from && it.from.length > 0)
+    .map((it) => `<option value="${it.id}">${escapeHtml(it.name)} (${it.gold}g)</option>`)
+    .join('');
+
+  const otherCompleted = ITEMS.filter(
+    (it) =>
+      it.tier === 'completed' &&
+      !featuredIds.has(it.id) &&
+      it.from &&
+      it.from.length > 0 &&
+      (it.categories.includes('ad') ||
+        it.categories.includes('ap') ||
+        it.categories.includes('crit') ||
+        it.categories.includes('as') ||
+        it.categories.includes('armorPen') ||
+        it.categories.includes('magicPen') ||
+        it.categories.includes('onhit'))
+  )
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((it) => `<option value="${it.id}">${escapeHtml(it.name)} (${it.gold}g)</option>`)
+    .join('');
+
+  sel.innerHTML = `
+    <optgroup label="Popular Build Paths">
+      ${featuredOptions}
+    </optgroup>
+    <optgroup label="General Comparison">
+      <option value="all">All Offensive Components</option>
+    </optgroup>
+    <optgroup label="Other Completed Items">
+      ${otherCompleted}
+    </optgroup>
+  `;
+  sel.value = state.statEquiv.targetItemId;
+}
+
+function ensureStatEquivTableRows() {
+  if (equivTableInitialized) return;
+  equivTableInitialized = true;
+  const tbody = $('stat-equiv-tbody');
+  tbody.innerHTML = STAT_EQUIVALENCY_DEFS.map(
+    (def) => `
+      <tr class="equiv-row" data-equiv-row="${def.key}">
+        <td>
+          <span class="equiv-stat-name"><span class="equiv-dot ${def.accent}"></span>${escapeHtml(def.label)}</span>
+          <span class="equiv-ref-sub" data-equiv-sub="${def.key}">${escapeHtml(def.componentRef)}</span>
+        </td>
+        <td class="num">
+          <span class="equiv-amt-wrap ${def.unit ? 'has-unit' : ''}">
+            <input
+              type="number"
+              class="equiv-amt-input"
+              id="equiv-amt-${def.key}"
+              data-equiv-amt="${def.key}"
+              min="${def.min}"
+              step="${def.step}"
+              value="${state.statEquiv.amounts[def.key]}"
+              aria-label="${escapeHtml(def.label)} test amount"
+            />
+            ${def.unit ? `<span class="equiv-amt-unit">${def.unit}</span>` : ''}
+          </span>
+        </td>
+        <td class="num equiv-gain-cell">
+          <span class="equiv-gain-val" data-equiv-gain="${def.key}">+0.000%</span>
+          <div class="equiv-bar-track" aria-hidden="true">
+            <div class="equiv-bar-fill" data-equiv-bar="${def.key}" style="width:0%"></div>
+          </div>
+        </td>
+        <td class="num equiv-ref-val" data-equiv-ref="${def.key}">—</td>
+        <td class="num equiv-gold-val" data-equiv-gold="${def.key}">—</td>
+      </tr>`
+  ).join('');
+}
+
+function renderStatEquivalencies() {
+  const eq = state.statEquiv;
+  const isTable = eq.view === 'table';
+  const isAuto = state.mode === 'auto';
+
+  // Sync tab & toolbar active states
+  $('stat-equiv-tab-table').classList.toggle('active', isTable);
+  $('stat-equiv-tab-table').setAttribute('aria-selected', String(isTable));
+  $('stat-equiv-tab-components').classList.toggle('active', !isTable);
+  $('stat-equiv-tab-components').setAttribute('aria-selected', String(!isTable));
+
+  $('stat-equiv-table-controls').hidden = !isTable;
+  $('stat-equiv-comp-controls').hidden = isTable;
+  $('stat-equiv-table-panel').hidden = !isTable;
+  $('stat-equiv-comp-panel').hidden = isTable;
+  $('stat-equiv-metric-wrap').hidden = !isAuto;
+
+  document.querySelectorAll('[data-equiv-metric]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.equivMetric === eq.metric);
+  });
+  document.querySelectorAll('[data-equiv-preset]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.equivPreset === eq.preset);
+  });
+  document.querySelectorAll('[data-equiv-base]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.equivBase === eq.equivBase);
+  });
+  document.querySelectorAll('[data-comp-sort]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.compSort === eq.compSortBy);
+  });
+
+  const metricLabel = !isAuto
+    ? 'Total Spell Dmg'
+    : eq.metric === 'single'
+    ? 'Expected Auto Hit'
+    : 'Continuous DPS';
+
+  if (isTable) {
+    ensureStatEquivTableRows();
+    const data = calculateStatEquivalencies({
+      mode: state.mode,
+      metric: eq.metric,
+      attacker: state.attacker,
+      enemy: state.enemy,
+      spell: state.spell,
+      effectState: state.effects,
+      empoweredBonus: state.empoweredBonus,
+      amounts: eq.amounts,
+      equivBase: eq.equivBase,
+    });
+
+    const unitSuffix = !isAuto ? ' dmg' : eq.metric === 'single' ? ' dmg' : ' DPS';
+    $('stat-equiv-context').textContent = `Marginal ${metricLabel} gain · Baseline: ${fmt(data.baseValue, 1)}${unitSuffix}`;
+    $('stat-equiv-col-ref').textContent = `${data.refLabel} Equiv`;
+
+    for (const row of data.rows) {
+      const tr = document.querySelector(`[data-equiv-row="${row.key}"]`);
+      if (!tr) continue;
+
+      const isZero = row.gainPct <= 0.0005;
+      const isBest = !isZero && data.maxGainPct > 0 && Math.abs(row.gainPct - data.maxGainPct) < 0.0005;
+      tr.classList.toggle('is-zero', isZero);
+      tr.classList.toggle('is-best', isBest);
+
+      const input = $(`equiv-amt-${row.key}`);
+      if (input && document.activeElement !== input) {
+        input.value = String(row.amount);
+      }
+
+      const subEl = tr.querySelector(`[data-equiv-sub="${row.key}"]`);
+      if (subEl) {
+        subEl.textContent = row.statusNote || row.componentRef;
+        subEl.classList.toggle('is-note', Boolean(row.statusNote));
+      }
+
+      const gainEl = tr.querySelector(`[data-equiv-gain="${row.key}"]`);
+      if (gainEl) {
+        const sign = row.gainPct > 0.0005 ? '+' : '';
+        gainEl.textContent = `${sign}${row.gainPct.toFixed(3)}%`;
+        gainEl.title = `${row.gainRaw >= 0 ? '+' : ''}${fmt(row.gainRaw, 1)}${unitSuffix} (${fmt(data.baseValue, 1)} → ${fmt(row.afterValue, 1)})`;
+      }
+
+      const barEl = tr.querySelector(`[data-equiv-bar="${row.key}"]`);
+      if (barEl) {
+        const widthPct = data.maxGainPct > 0 && row.gainPct > 0 ? Math.min(100, (row.gainPct / data.maxGainPct) * 100) : 0;
+        barEl.style.width = `${widthPct.toFixed(1)}%`;
+      }
+
+      const refEl = tr.querySelector(`[data-equiv-ref="${row.key}"]`);
+      if (refEl) {
+        if (row.equivUnits > 0.005) {
+          refEl.textContent = `${fmt(row.equivUnits, 1)} ${data.refLabel}`;
+          refEl.title = `1${row.unit} ${row.shortLabel} = ${row.equivPer1Unit.toFixed(2)} ${data.refLabel}`;
+        } else {
+          refEl.textContent = '—';
+          refEl.title = '';
+        }
+      }
+
+      const goldEl = tr.querySelector(`[data-equiv-gold="${row.key}"]`);
+      if (goldEl) {
+        const isTopGold =
+          row.gainPctPer1kGold &&
+          data.maxGoldEff > 0 &&
+          Math.abs(row.gainPctPer1kGold - data.maxGoldEff) < 0.001;
+        goldEl.classList.toggle('is-top-gold', Boolean(isTopGold));
+        if (row.gainPctPer1kGold !== null && row.gainPct > 0.0005) {
+          goldEl.textContent = `+${row.gainPctPer1kGold.toFixed(2)}%`;
+          goldEl.title = `Est. stat gold: ~${Math.round(row.estGold)}g (+${row.gainPctPer1kGold.toFixed(2)}% per 1,000g)`;
+        } else {
+          goldEl.textContent = '—';
+          goldEl.title = row.estGold ? `Est. stat gold: ~${Math.round(row.estGold)}g` : 'Passive / non-purchasable stat';
+        }
+      }
+    }
+    return;
+  }
+
+  // View 2: Component Buy Order
+  const compData = compareBuildComponents({
+    mode: state.mode,
+    metric: eq.metric,
+    attacker: state.attacker,
+    enemy: state.enemy,
+    spell: state.spell,
+    effectState: state.effects,
+    empoweredBonus: state.empoweredBonus,
+    targetItemId: eq.targetItemId,
+    sortBy: eq.compSortBy,
+  });
+
+  const targetSel = $('stat-equiv-target-item');
+  if (targetSel && targetSel.value !== eq.targetItemId) {
+    targetSel.value = eq.targetItemId;
+  }
+
+  const targetDesc = compData.isAll
+    ? 'All offensive components'
+    : `${compData.targetItem?.name || 'Item'} recipe`;
+  $('stat-equiv-context').textContent = `${targetDesc} · ranked by ${
+    eq.compSortBy === 'goldValue' ? 'gold efficiency (%/1k g)' : 'raw % gain'
+  } for ${metricLabel}${compData.isFull ? ' (6/6 full — stats simulated)' : ''}`;
+
+  const listEl = $('stat-equiv-comp-list');
+  const displayRows = compData.isAll ? compData.results.slice(0, 12) : compData.results;
+  const rawSuffix = !isAuto ? ' dmg' : eq.metric === 'single' ? '/AA' : ' DPS';
+
+  if (!displayRows.length) {
+    listEl.innerHTML = `<div class="panel-subtitle" style="padding:10px 0;">No recipe components available for this item.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = displayRows
+    .map((entry, idx) => {
+      const { item, summary, gainRaw, gainPct, gainPctPer1kGold, targetSlot } = entry;
+      const isTop = idx === 0 && gainPct > 0;
+      const sign = gainPct > 0 ? '+' : '';
+      const rawSign = gainRaw > 0 ? '+' : '';
+      const actionHtml =
+        targetSlot !== -1
+          ? `<button type="button" class="btn ${isTop ? 'btn-gold' : ''} advisor-equip-btn" data-equip-comp="${item.id}" data-equip-comp-slot="${targetSlot}">Equip</button>`
+          : `<span class="panel-subtitle" style="padding:0 4px;">Full</span>`;
+
+      return `
+        <div class="advisor-row ${isTop ? 'top-pick' : ''}">
+          <span class="advisor-rank">#${idx + 1}</span>
+          <img src="${ITEM_ICON_BASE}${item.icon}" alt="${escapeHtml(item.name)}" class="advisor-icon" loading="lazy" />
+          <div class="advisor-item-meta">
+            <span class="advisor-item-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)} <span class="gold-readout" style="font-size:0.71rem;">${item.gold}g</span></span>
+            <span class="advisor-item-sub" title="${escapeHtml(item.passive || summary)}">${escapeHtml(summary)}</span>
+          </div>
+          <div class="advisor-metric-col">
+            <span class="advisor-metric-main">${rawSign}${fmt(gainRaw, 1)}${rawSuffix}</span>
+            <span class="advisor-metric-sub">→ ${fmt(entry.afterValue, 1)}${rawSuffix}</span>
+          </div>
+          <div class="advisor-gain-col">
+            <span class="advisor-gain-pct">${eq.compSortBy === 'goldValue' ? `${sign}${gainPctPer1kGold.toFixed(2)}%/1k` : `${sign}${gainPct.toFixed(3)}%`}</span>
+            <span class="advisor-gain-gold">${eq.compSortBy === 'goldValue' ? `${sign}${gainPct.toFixed(3)}% total` : `${sign}${gainPctPer1kGold.toFixed(2)}%/1k g`}</span>
+          </div>
+          ${actionHtml}
+        </div>`;
+    })
+    .join('');
 }
 
 function renderTankAdvisor() {
@@ -1129,6 +1413,69 @@ function initEvents() {
 
   $('btn-jump-tank-advisor').addEventListener('click', () => {
     $('tank-advisor-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Stat Equivalencies & Component Buy Order events
+  populateBuildTargetDropdown();
+
+  document.querySelectorAll('[data-equiv-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.statEquiv.view = btn.dataset.equivView;
+      renderStatEquivalencies();
+    });
+  });
+
+  document.querySelectorAll('[data-equiv-metric]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.statEquiv.metric = btn.dataset.equivMetric;
+      renderStatEquivalencies();
+    });
+  });
+
+  document.querySelectorAll('[data-equiv-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const presetKey = btn.dataset.equivPreset;
+      const preset = STAT_AMOUNT_PRESETS[presetKey];
+      if (!preset) return;
+      state.statEquiv.preset = presetKey;
+      state.statEquiv.amounts = { ...preset.amounts };
+      renderStatEquivalencies();
+    });
+  });
+
+  document.querySelectorAll('[data-equiv-base]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.statEquiv.equivBase = btn.dataset.equivBase;
+      renderStatEquivalencies();
+    });
+  });
+
+  $('stat-equiv-tbody').addEventListener('input', (ev) => {
+    const input = ev.target.closest('[data-equiv-amt]');
+    if (!input) return;
+    const key = input.dataset.equivAmt;
+    const parsed = Number(input.value);
+    state.statEquiv.amounts[key] = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    state.statEquiv.preset = 'custom';
+    renderStatEquivalencies();
+  });
+
+  $('stat-equiv-target-item').addEventListener('change', (ev) => {
+    state.statEquiv.targetItemId = ev.target.value;
+    renderStatEquivalencies();
+  });
+
+  document.querySelectorAll('[data-comp-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.statEquiv.compSortBy = btn.dataset.compSort;
+      renderStatEquivalencies();
+    });
+  });
+
+  $('stat-equiv-comp-list').addEventListener('click', (ev) => {
+    const equipBtn = ev.target.closest('[data-equip-comp]');
+    if (!equipBtn) return;
+    equipItem('attacker', Number(equipBtn.dataset.equipCompSlot), equipBtn.dataset.equipComp);
   });
 }
 

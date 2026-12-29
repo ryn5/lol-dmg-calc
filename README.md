@@ -16,6 +16,7 @@ An interactive **League of Legends (Patch 26.24 / Data Dragon 16.24.1)** and **T
 - **Auto Attack + Continuous DPS & Spell Output**:
   - **Auto Attack Mode**: Non-crit, Critical Strike, Expected Single Hit, Sustained Continuous Auto-Attack DPS (up to 3.00 AS cap), and a full 100% → 0% HP Kill Simulation (TTK & Autos to Kill).
   - **Spell Mode**: Configurable Base Damage, AD Scaling (Total or Bonus), AP Scaling, Physical / Magic / True damage type, item procs, on-hit, and crit toggles.
+  - **Stat Equivalencies & Component Buy Order**: Interactive editable stat equivalency table showing exact `% Damage Gain`, `AD / AP` equivalency, and `Gain / 1k Gold` for every offensive stat (e.g. Pickaxe `+25 AD` vs Cloak of Agility `+15% Crit`), plus a **Components** tab that compares the exact Patch 26.24 recipe components of any completed item (like Infinity Edge) side by side.
 - **Best Next Tank Item Optimizer**: Automatically simulates every candidate tank item (or defensive component / hybrid item) against the configured attacker and ranks them by **Max Survivability Gain** (TTK increase vs. autos or Casts-to-Kill vs. spells) or **Best Value per 1,000 Gold**, with 1-click Equip/Swap directly into the Target Dummy.
 
 ### Teamfight Tactics Tab (Set 19 / Patch 16.24)

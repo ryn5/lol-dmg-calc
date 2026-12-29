@@ -1533,6 +1533,166 @@ details.collapsible .collapsible-body {
   white-space: nowrap;
 }
 
+/* ---------- Stat Equivalencies & Component Buy Order ---------- */
+.equiv-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.equiv-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.equiv-table td {
+  padding: 6px 8px;
+}
+
+.equiv-row.is-zero {
+  opacity: 0.55;
+}
+
+.equiv-row.is-best td {
+  background: hsla(40, 48%, 59%, 0.06);
+}
+
+.equiv-row.is-best .equiv-stat-name {
+  color: var(--gold-bright);
+}
+
+.equiv-stat-name {
+  font-weight: 600;
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.equiv-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.equiv-dot.phys {
+  background: var(--dmg-physical);
+}
+.equiv-dot.magic {
+  background: var(--dmg-magic);
+}
+.equiv-dot.crit {
+  background: var(--stat-crit);
+}
+.equiv-dot.gold {
+  background: var(--gold);
+}
+
+.equiv-ref-sub {
+  display: block;
+  font-size: 0.69rem;
+  color: var(--ink-muted);
+  margin-left: 13px;
+}
+
+.equiv-ref-sub.is-note {
+  color: var(--gold);
+}
+
+.equiv-amt-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  width: 74px;
+}
+
+.equiv-amt-input {
+  width: 74px;
+  padding: 4px 7px !important;
+  font-size: 0.8rem !important;
+  text-align: right;
+  background: var(--bg-well);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.equiv-amt-input::-webkit-outer-spin-button,
+.equiv-amt-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.equiv-amt-wrap.has-unit .equiv-amt-input {
+  padding-right: 20px !important;
+}
+
+.equiv-amt-unit {
+  position: absolute;
+  right: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.equiv-gain-cell {
+  min-width: 108px;
+}
+
+.equiv-gain-val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--stat-hp);
+}
+
+.equiv-row.is-zero .equiv-gain-val {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.equiv-bar-track {
+  height: 4px;
+  width: 100%;
+  background: var(--bg-well);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.equiv-bar-fill {
+  height: 100%;
+  background: var(--stat-hp);
+  border-radius: 2px;
+  transition: width 160ms ease;
+}
+
+.equiv-row.is-best .equiv-bar-fill {
+  background: var(--gold-bright);
+}
+
+.equiv-ref-val {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.equiv-gold-val {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.equiv-gold-val.is-top-gold {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
 /* ---------- Subtle Scrollbars ---------- */
 ::-webkit-scrollbar {
   width: 8px;
