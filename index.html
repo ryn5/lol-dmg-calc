@@ -445,6 +445,97 @@
 
           <div class="section-divider"></div>
 
+          <!-- Stat Equivalencies & Component Buy Order -->
+          <div class="section-block" id="stat-equiv-section">
+            <div class="section-heading">
+              <div>
+                <h3>Stat Equivalencies &amp; Component Buy Order</h3>
+                <span class="panel-subtitle" id="stat-equiv-context">Edit any stat amount to compare exact % damage gain</span>
+              </div>
+              <div class="segmented" role="tablist" aria-label="Stat equivalency view">
+                <button type="button" role="tab" id="stat-equiv-tab-table" data-equiv-view="table" class="active" aria-selected="true">
+                  Stat Table
+                </button>
+                <button type="button" role="tab" id="stat-equiv-tab-components" data-equiv-view="components" aria-selected="false">
+                  Components
+                </button>
+              </div>
+            </div>
+
+            <!-- Shared Metric & View-Specific Toolbar -->
+            <div class="advisor-toolbar">
+              <div class="segmented" id="stat-equiv-metric-wrap" role="group" aria-label="Damage metric for stat equivalencies">
+                <button type="button" id="stat-equiv-metric-dps" data-equiv-metric="dps" class="active">
+                  Continuous DPS
+                </button>
+                <button type="button" id="stat-equiv-metric-single" data-equiv-metric="single">
+                  Single Hit
+                </button>
+              </div>
+
+              <!-- Stat Table Controls -->
+              <div class="equiv-subbar" id="stat-equiv-table-controls">
+                <div class="segmented" role="group" aria-label="Preset stat amounts">
+                  <button type="button" data-equiv-preset="ieCompare" class="active" title="Pickaxe (25 AD), Cloak (15% Crit), Dagger (10% AS), Dirk (10 Leth), Wand (45 AP)">
+                    Core
+                  </button>
+                  <button type="button" data-equiv-preset="bigComponents" title="B.F. Sword (40 AD), Needlessly Large Rod (65 AP), LDR (35% AR Pen), Void (40% MPen)">
+                    1.2k+
+                  </button>
+                  <button type="button" data-equiv-preset="perUnit" title="Compare +10 / +10% of every stat">
+                    Per 10
+                  </button>
+                </div>
+
+                <div class="segmented" role="group" aria-label="Equivalency reference stat">
+                  <button type="button" data-equiv-base="auto" class="active">Auto</button>
+                  <button type="button" data-equiv-base="ad">AD Eq</button>
+                  <button type="button" data-equiv-base="ap">AP Eq</button>
+                </div>
+              </div>
+
+              <!-- Component Buy Order Controls -->
+              <div class="equiv-subbar" id="stat-equiv-comp-controls" hidden>
+                <div class="advisor-slot-picker">
+                  <label for="stat-equiv-target-item">Building</label>
+                  <select id="stat-equiv-target-item" aria-label="Target completed item recipe to compare"></select>
+                </div>
+
+                <div class="segmented" role="group" aria-label="Sort component recommendations">
+                  <button type="button" id="stat-comp-sort-gold" data-comp-sort="goldValue" class="active">
+                    Best / 1k g
+                  </button>
+                  <button type="button" id="stat-comp-sort-dmg" data-comp-sort="damage">
+                    Max % Gain
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- View 1: MapleStory-style Editable Stat Equivalency Table -->
+            <div id="stat-equiv-table-panel" style="overflow-x:auto;">
+              <table class="breakdown-table equiv-table" aria-label="Stat equivalency damage table">
+                <thead>
+                  <tr>
+                    <th>Stat</th>
+                    <th class="num">Amount</th>
+                    <th class="num">% Dmg Gain</th>
+                    <th class="num" id="stat-equiv-col-ref">AD Equiv</th>
+                    <th class="num">Gain / 1k g</th>
+                  </tr>
+                </thead>
+                <tbody id="stat-equiv-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- View 2: Build-Path Component Buy Order -->
+            <div id="stat-equiv-comp-panel" hidden>
+              <div class="advisor-list" id="stat-equiv-comp-list"></div>
+            </div>
+          </div>
+
+          <div class="section-divider"></div>
+
           <!-- Best Next Tank Item Advisor -->
           <div class="section-block" id="tank-advisor-section">
             <div class="section-heading">
